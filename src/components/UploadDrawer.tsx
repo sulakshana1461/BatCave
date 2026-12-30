@@ -9,9 +9,6 @@ interface UploadDrawerProps {
   onUploaded: (video: VaultVideo, copiedTo: string) => void;
 }
 
-const SOFT_LIMIT = 50 * 1024 * 1024;
-const HARD_LIMIT = 95 * 1024 * 1024;
-
 export const UploadDrawer: React.FC<UploadDrawerProps> = ({
   initialFile,
   onClose,
@@ -55,12 +52,6 @@ export const UploadDrawer: React.FC<UploadDrawerProps> = ({
     if (!chosen) {
       setFile(null);
       return;
-    }
-
-    if (chosen.size > HARD_LIMIT) {
-      setError(
-        `File is ${formatBytes(chosen.size)}, which exceeds GitHub's 95 MB vault limit. Pick a smaller clip.`
-      );
     }
 
     setFile(chosen);
@@ -173,10 +164,6 @@ export const UploadDrawer: React.FC<UploadDrawerProps> = ({
       setError('Choose a local video file first.');
       return;
     }
-    if (file.size > HARD_LIMIT) {
-      setError('Video exceeds 95 MB GitHub-safe vault limit.');
-      return;
-    }
 
     submittingRef.current = true;
     setUploading(true);
@@ -233,9 +220,6 @@ export const UploadDrawer: React.FC<UploadDrawerProps> = ({
     xhr.send(form);
   };
 
-  const isWarnSize = Boolean(file && file.size > SOFT_LIMIT && file.size <= HARD_LIMIT);
-  const isBlockedSize = Boolean(file && file.size > HARD_LIMIT);
-
   return (
     <div
       className="overlay-backdrop"
@@ -285,7 +269,7 @@ export const UploadDrawer: React.FC<UploadDrawerProps> = ({
           >
             <input
               type="file"
-              accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v,.ogv"
+              accept="video/mp4,video/webm,video/quicktime,video/x-matroska,.mp4,.webm,.mov,.m4v,.ogv,.mkv"
               onChange={(e) => selectFile(e.target.files?.[0] || null)}
               disabled={uploading}
             />
@@ -298,26 +282,16 @@ export const UploadDrawer: React.FC<UploadDrawerProps> = ({
                 ? `${formatBytes(file.size)} · ${formatDuration(durationSec)}${
                     dimensions.w ? ` · ${dimensions.w}×${dimensions.h}` : ''
                   }`
-                : 'COPIED DIRECTLY TO batcave/public/vault/videos/ (MAX 95 MB)'}
+                : 'COPIED DIRECTLY TO batcave/public/vault/videos/ · UNLIMITED SIZE'}
             </div>
           </div>
 
           <div className="notice-box" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <FolderOpen size={15} style={{ color: 'var(--accent)', flexShrink: 0 }} />
             <span className="mono" style={{ fontSize: '0.72rem' }}>
-              Target internal folder: <strong>public/vault/videos/</strong>
+              Target internal folder: <strong>public/vault/videos/</strong> (Git LFS enabled)
             </span>
           </div>
-
-          {isWarnSize && (
-            <div className="notice-box warn" style={{ display: 'flex', gap: 10 }}>
-              <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
-              <span>
-                Clip is over 50 MB. GitHub warns on files between 50 MB and 100 MB, though push is
-                still supported up to 95 MB.
-              </span>
-            </div>
-          )}
 
           {error && (
             <div className="notice-box error" style={{ display: 'flex', gap: 10 }}>
@@ -467,7 +441,7 @@ export const UploadDrawer: React.FC<UploadDrawerProps> = ({
             <button
               type="submit"
               className="btn btn-crimson"
-              disabled={!file || uploading || isBlockedSize}
+              disabled={!file || uploading}
             >
               {uploading ? <CheckCircle2 size={14} /> : <Upload size={14} />}
               <span>{uploading ? `Copying ${progress}%` : 'Copy To Vault Folder'}</span>

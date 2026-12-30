@@ -174,7 +174,6 @@ export const SyncDrawer: React.FC<SyncDrawerProps> = ({
   const filteredPending =
     scope === 'vault' ? pendingFiles.filter((f) => f.isVault) : pendingFiles;
   const pendingPayload = filteredPending.reduce((acc, f) => acc + (f.sizeBytes || 0), 0);
-  const hasBlockedOversize = Boolean(syncStatus?.oversizedFiles.some((f) => f.blocked));
 
   return (
     <div
@@ -392,16 +391,6 @@ export const SyncDrawer: React.FC<SyncDrawerProps> = ({
             )}
           </div>
 
-          {hasBlockedOversize && (
-            <div className="notice-box error" style={{ display: 'flex', gap: 10 }}>
-              <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
-              <span>
-                One or more files exceed GitHub&apos;s 95 MB safety cap. Remove or compress them before
-                pushing.
-              </span>
-            </div>
-          )}
-
           {error && (
             <div className="notice-box error" style={{ display: 'flex', gap: 10 }}>
               <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
@@ -445,7 +434,7 @@ export const SyncDrawer: React.FC<SyncDrawerProps> = ({
             className="btn btn-crimson"
             style={{ flex: 1 }}
             onClick={handlePush}
-            disabled={Boolean(busy) || !syncStatus?.repoUrl || hasBlockedOversize}
+            disabled={Boolean(busy) || !syncStatus?.repoUrl}
           >
             <RefreshCw size={14} className={busy === 'push' ? 'spin' : ''} />
             <span>{busy === 'push' ? 'Syncing To GitHub...' : 'Sync To GitHub'}</span>

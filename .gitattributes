@@ -1,0 +1,6 @@
+public/vault/videos/*.mp4 filter=lfs diff=lfs merge=lfs -text
+public/vault/videos/*.webm filter=lfs diff=lfs merge=lfs -text
+public/vault/videos/*.mov filter=lfs diff=lfs merge=lfs -text
+public/vault/videos/*.m4v filter=lfs diff=lfs merge=lfs -text
+public/vault/videos/*.ogv filter=lfs diff=lfs merge=lfs -text
+public/vault/videos/*.mkv filter=lfs diff=lfs merge=lfs -text

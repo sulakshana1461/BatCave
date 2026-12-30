@@ -162,9 +162,9 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
               <span className="section-eyebrow-jp">保管庫待機中 // CHAMBER READY</span>
               <h3 className="chamber-title">The Screening Vault Is Ready For Local Media</h3>
               <p className="chamber-desc">
-                Select or drop a small local video clip (MP4, WebM, or MOV under 50 MB recommended).
+                Select or drop any local video file (MP4, WebM, MOV, or MKV — unlimited local size).
                 BatCave copies the file straight into its internal website folder, extracts a crisp
-                16:9 anime frame thumbnail, and queues it for one-click GitHub sync.
+                16:9 anime frame thumbnail, and queues it for one-click GitHub sync via Git LFS.
               </p>
               <div className="chamber-path-chip">
                 <FolderOpen size={13} style={{ color: 'var(--accent)', flexShrink: 0 }} />
@@ -195,7 +195,7 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
                 DROP LOCAL VIDEO DIRECTLY INTO INTERNAL VAULT
               </div>
               <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-secondary)', marginTop: 2 }}>
-                MP4 / WEBM / MOV · COPIED TO public/vault/videos/ · GITHUB-SAFE LIMIT &lt; 95 MB
+                MP4 / WEBM / MOV / MKV · COPIED TO public/vault/videos/ · UNLIMITED LOCAL SIZE
               </div>
             </div>
           </div>

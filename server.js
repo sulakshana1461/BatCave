@@ -24,16 +24,15 @@ const CATALOG_PATH = path.join(VAULT_DIR, 'catalog.json');
 const LOCAL_SYNC_CONFIG_PATH = path.join(ROOT_DIR, '.batcave-sync.local.json');
 
 const PORT = Number(process.env.PORT || 4180);
-const GITHUB_SOFT_LIMIT_BYTES = 50 * 1024 * 1024; // 50 MB warning
-const GITHUB_HARD_LIMIT_BYTES = 95 * 1024 * 1024; // 95 MB hard cap (GitHub rejects >100 MB)
 
-const VIDEO_EXTENSIONS = new Set(['.mp4', '.webm', '.mov', '.m4v', '.ogv']);
+const VIDEO_EXTENSIONS = new Set(['.mp4', '.webm', '.mov', '.m4v', '.ogv', '.mkv']);
 const MIME_BY_EXT = {
   '.mp4': 'video/mp4',
   '.m4v': 'video/mp4',
   '.webm': 'video/webm',
   '.mov': 'video/quicktime',
   '.ogv': 'video/ogg',
+  '.mkv': 'video/x-matroska',
 };
 
 const IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
@@ -102,7 +101,7 @@ async function runGit(args, extraArgsPrefix = [], options = {}) {
   try {
     const { stdout, stderr } = await execFileAsync('git', fullArgs, {
       cwd: ROOT_DIR,
-      maxBuffer: 12 * 1024 * 1024,
+      maxBuffer: 50 * 1024 * 1024,
       windowsHide: true,
       env: {
         ...process.env,
@@ -369,12 +368,6 @@ async function buildSyncStatus() {
       const isVault = rel.startsWith('public/vault/');
       const entry = { status: code, path: rel, sizeBytes, isVault };
       pendingFiles.push(entry);
-      if (sizeBytes > GITHUB_SOFT_LIMIT_BYTES) {
-        oversizedFiles.push({
-          ...entry,
-          blocked: sizeBytes > GITHUB_HARD_LIMIT_BYTES,
-        });
-      }
     }
   }
 
@@ -439,7 +432,6 @@ const uploadStorage = multer.diskStorage({
 const upload = multer({
   storage: uploadStorage,
   limits: {
-    fileSize: GITHUB_HARD_LIMIT_BYTES,
     files: 2,
   },
   fileFilter: (req, file, cb) => {
@@ -448,7 +440,7 @@ const upload = multer({
       if (VIDEO_EXTENSIONS.has(ext) || file.mimetype.startsWith('video/')) {
         cb(null, true);
       } else {
-        cb(new Error('Unsupported video format. Use MP4, WebM, MOV, M4V, or OGV.'));
+        cb(new Error('Unsupported video format. Use MP4, WebM, MOV, M4V, MKV, or OGV.'));
       }
       return;
     }
@@ -567,21 +559,17 @@ app.get('/api/videos', async (_req, res) => {
   }
 });
 
-// Upload local video -> copies directly into public/vault/videos/ + poster into public/vault/posters/
+// Upload local video -> copies directly into public/vault/videos/ + poster into public/vault/posters/ (unlimited size)
 app.post(
   '/api/videos/upload',
   (req, res, next) => {
+    req.setTimeout(0);
+    res.setTimeout(0);
     upload.fields([
       { name: 'video', maxCount: 1 },
       { name: 'poster', maxCount: 1 },
     ])(req, res, (err) => {
       if (err) {
-        if (err.code === 'LIMIT_FILE_SIZE') {
-          res.status(413).json({
-            error: 'Video exceeds the 95 MB GitHub-safe vault limit. Please upload a smaller clip.',
-          });
-          return;
-        }
         res.status(400).json({ error: err.message || 'Upload failed.' });
         return;
       }
@@ -820,6 +808,8 @@ app.post('/api/sync/pull', async (_req, res) => {
 
 // Sync (stage -> commit -> pull/rebase -> push) directly to GitHub
 app.post('/api/sync/push', async (req, res) => {
+  req.setTimeout(0);
+  res.setTimeout(0);
   const logs = [];
   const pushLog = (step, status, detail) =>
     logs.push({ step, status, detail, timestamp: new Date().toISOString() });
@@ -837,18 +827,6 @@ app.post('/api/sync/push', async (req, res) => {
     if (!preStatus.repoUrl) {
       pushLog('remote check', 'error', 'No GitHub origin remote configured.');
       res.status(400).json({ ok: false, error: 'Configure a GitHub repository URL first.', logs });
-      return;
-    }
-
-    const blockedFiles = preStatus.oversizedFiles.filter((f) => f.blocked);
-    if (blockedFiles.length > 0) {
-      const names = blockedFiles.map((f) => f.path).join(', ');
-      pushLog('size guard', 'error', `Files exceed GitHub 95 MB safety cap: ${names}`);
-      res.status(400).json({
-        ok: false,
-        error: `Cannot push files over 95 MB to GitHub: ${names}`,
-        logs,
-      });
       return;
     }
 
@@ -969,7 +947,9 @@ if (fsSync.existsSync(DIST_DIR)) {
 
 await ensureVaultDirectories();
 
-app.listen(PORT, '127.0.0.1', () => {
+const server = app.listen(PORT, '127.0.0.1', () => {
   console.log(`[BatCave] Vault server active at http://127.0.0.1:${PORT}`);
   console.log(`[BatCave] Internal video folder: ${VIDEOS_DIR}`);
 });
+server.requestTimeout = 0;
+server.headersTimeout = 0;
