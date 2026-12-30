@@ -40,6 +40,7 @@ export const UploadDrawer: React.FC<UploadDrawerProps> = ({
 
   const hiddenVideoRef = useRef<HTMLVideoElement | null>(null);
   const videoObjectUrlRef = useRef<string | null>(null);
+  const submittingRef = useRef(false);
 
   const selectFile = (chosen: File | null) => {
     setError(null);
@@ -167,6 +168,7 @@ export const UploadDrawer: React.FC<UploadDrawerProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
     if (!file) {
       setError('Choose a local video file first.');
       return;
@@ -176,6 +178,7 @@ export const UploadDrawer: React.FC<UploadDrawerProps> = ({
       return;
     }
 
+    submittingRef.current = true;
     setUploading(true);
     setProgress(0);
     setError(null);
@@ -207,6 +210,7 @@ export const UploadDrawer: React.FC<UploadDrawerProps> = ({
     };
 
     xhr.onload = () => {
+      submittingRef.current = false;
       setUploading(false);
       try {
         const data = JSON.parse(xhr.responseText);
@@ -221,6 +225,7 @@ export const UploadDrawer: React.FC<UploadDrawerProps> = ({
     };
 
     xhr.onerror = () => {
+      submittingRef.current = false;
       setUploading(false);
       setError('Could not reach the local BatCave server on port 4180.');
     };

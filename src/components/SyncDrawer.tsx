@@ -286,7 +286,7 @@ export const SyncDrawer: React.FC<SyncDrawerProps> = ({
                 />
               </div>
               <div className="field-grid">
-                <div className="field">
+                <div className="field full">
                   <label htmlFor="sync-branch">Branch</label>
                   <input
                     id="sync-branch"
@@ -295,8 +295,8 @@ export const SyncDrawer: React.FC<SyncDrawerProps> = ({
                     placeholder="main"
                   />
                 </div>
-                <div className="field">
-                  <label htmlFor="sync-token">Optional PAT (Local Only)</label>
+                <div className="field full">
+                  <label htmlFor="sync-token">Optional Personal Access Token (Local Only)</label>
                   <input
                     id="sync-token"
                     type="password"
@@ -305,7 +305,7 @@ export const SyncDrawer: React.FC<SyncDrawerProps> = ({
                     placeholder={
                       syncStatus?.hasSavedToken
                         ? '•••••••• (saved locally)'
-                        : 'Uses Git Credential Manager if blank'
+                        : 'Leave blank to use Windows Git Credential Manager'
                     }
                   />
                 </div>

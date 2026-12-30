@@ -70,7 +70,9 @@ export const SyncLogView: React.FC<SyncLogViewProps> = ({
         </div>
         <div className="telemetry-cell">
           <span className="telemetry-label">Internal Media Path</span>
-          <span className="telemetry-value">{syncStatus?.absoluteVaultPath || 'public/vault/videos'}</span>
+          <span className="telemetry-value path-wrap">
+            {syncStatus?.absoluteVaultPath || 'public/vault/videos'}
+          </span>
         </div>
       </div>
 
@@ -90,8 +92,8 @@ export const SyncLogView: React.FC<SyncLogViewProps> = ({
                   <tr>
                     <th>Hash</th>
                     <th>Commit Message</th>
-                    <th>Author</th>
-                    <th>Timestamp</th>
+                    <th className="col-hide-sm">Author</th>
+                    <th className="col-hide-sm">Timestamp</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -99,17 +101,20 @@ export const SyncLogView: React.FC<SyncLogViewProps> = ({
                     <tr key={commit.hash}>
                       <td className="commit-hash">{commit.shortHash}</td>
                       <td>
-                        <div>{commit.subject}</div>
+                        <div style={{ wordBreak: 'break-word' }}>{commit.subject}</div>
                         {commit.summary && (
                           <div className="mono" style={{ fontSize: '0.68rem', color: 'var(--ink-muted)', marginTop: 2 }}>
                             {commit.summary}
                           </div>
                         )}
+                        <div className="commit-meta-mobile mono">
+                          {commit.author} · {formatArchivalDateTime(commit.date)}
+                        </div>
                       </td>
-                      <td className="mono" style={{ fontSize: '0.74rem', color: 'var(--ink-secondary)' }}>
+                      <td className="mono col-hide-sm" style={{ fontSize: '0.74rem', color: 'var(--ink-secondary)' }}>
                         {commit.author}
                       </td>
-                      <td className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', whiteSpace: 'nowrap' }}>
+                      <td className="mono col-hide-sm" style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', whiteSpace: 'nowrap' }}>
                         {formatArchivalDateTime(commit.date)}
                       </td>
                     </tr>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, LayoutGrid, Rows2 } from 'lucide-react';
+import { Search, LayoutGrid, Rows2, ChevronDown } from 'lucide-react';
 import { SyncStatus } from '../types';
 import { CATEGORIES, formatBytes } from '../utils/format';
 
@@ -97,7 +97,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
               <input
                 type="search"
                 className="search-input"
-                placeholder="Search title, studio, note..."
+                placeholder="Search reels..."
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
                 aria-label="Search vault videos"
@@ -115,7 +115,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                 <option value="synced">GitHub Synced</option>
                 <option value="unsynced">Local / Unsynced</option>
               </select>
-              <span className="wedge-caret" aria-hidden="true" />
+              <ChevronDown size={13} className="wedge-caret-icon" aria-hidden="true" />
             </div>
 
             <div className="wedge-select-wrap">
@@ -130,7 +130,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                 <option value="size">File Size</option>
                 <option value="duration">Runtime</option>
               </select>
-              <span className="wedge-caret" aria-hidden="true" />
+              <ChevronDown size={13} className="wedge-caret-icon" aria-hidden="true" />
             </div>
 
             <div className="density-toggle" aria-label="Grid column density">

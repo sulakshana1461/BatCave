@@ -37,6 +37,7 @@ const MIME_BY_EXT = {
 };
 
 const IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
+const inFlightUploads = new Set();
 
 async function ensureVaultDirectories() {
   await fs.mkdir(VIDEOS_DIR, { recursive: true });
@@ -95,8 +96,9 @@ async function writeLocalSyncConfig(config) {
   await fs.writeFile(LOCAL_SYNC_CONFIG_PATH, JSON.stringify(config, null, 2) + '\n', 'utf8');
 }
 
-async function runGit(args, extraArgsPrefix = []) {
+async function runGit(args, extraArgsPrefix = [], options = {}) {
   const fullArgs = [...extraArgsPrefix, ...args];
+  const preserveLeading = Boolean(options.preserveLeadingWhitespace);
   try {
     const { stdout, stderr } = await execFileAsync('git', fullArgs, {
       cwd: ROOT_DIR,
@@ -107,12 +109,18 @@ async function runGit(args, extraArgsPrefix = []) {
         GIT_TERMINAL_PROMPT: '0',
       },
     });
-    return { ok: true, stdout: stdout.trim(), stderr: stderr.trim() };
+    return {
+      ok: true,
+      stdout: preserveLeading ? stdout.replace(/[\r\n]+$/, '') : stdout.trim(),
+      stderr: stderr.trim(),
+    };
   } catch (err) {
     return {
       ok: false,
       code: err.code,
-      stdout: String(err.stdout || '').trim(),
+      stdout: preserveLeading
+        ? String(err.stdout || '').replace(/[\r\n]+$/, '')
+        : String(err.stdout || '').trim(),
       stderr: String(err.stderr || err.message || '').trim(),
     };
   }
@@ -191,9 +199,11 @@ async function getGitFileSyncMap() {
   }
 
   // Working tree uncommitted changes override
-  const porcelain = await runGit(['status', '--porcelain=v1', '-uall', '--', 'public/vault']);
+  const porcelain = await runGit(['status', '--porcelain=v1', '-uall', '--', 'public/vault'], [], {
+    preserveLeadingWhitespace: true,
+  });
   if (porcelain.ok && porcelain.stdout) {
-    for (const line of porcelain.stdout.split(/\r?\n/).filter(Boolean)) {
+    for (const line of porcelain.stdout.split(/\r?\n/).filter((l) => l.length >= 4)) {
       const code = line.slice(0, 2);
       let filePath = line.slice(3).trim();
       if (filePath.startsWith('"') && filePath.endsWith('"')) {
@@ -243,7 +253,7 @@ async function reconcileCatalogWithDisk() {
 
   // Auto-discover any local video files copied directly into public/vault/videos/
   for (const filename of diskVideoFiles) {
-    if (!knownFilenames.has(filename)) {
+    if (!knownFilenames.has(filename) && !inFlightUploads.has(filename)) {
       const fullPath = path.join(VIDEOS_DIR, filename);
       const stat = await fs.stat(fullPath);
       const base = path.basename(filename, path.extname(filename));
@@ -313,7 +323,7 @@ async function buildSyncStatus() {
     runGit(['branch', '--show-current']),
     runGit(['remote', 'get-url', 'origin']),
     runGit(['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}']),
-    runGit(['status', '--porcelain=v1', '-uall']),
+    runGit(['status', '--porcelain=v1', '-uall'], [], { preserveLeadingWhitespace: true }),
     runGit(['log', '-n', '15', '--pretty=format:%H%x1f%h%x1f%s%x1f%an%x1f%aI', '--shortstat']),
   ]);
 
@@ -339,7 +349,7 @@ async function buildSyncStatus() {
   const pendingFiles = [];
   const oversizedFiles = [];
   if (statusRes.ok && statusRes.stdout) {
-    const lines = statusRes.stdout.split(/\r?\n/).filter(Boolean);
+    const lines = statusRes.stdout.split(/\r?\n/).filter((l) => l.length >= 4);
     for (const line of lines) {
       const code = line.slice(0, 2).trim() || 'M';
       let rel = line.slice(3).trim();
@@ -419,7 +429,9 @@ const uploadStorage = multer.diskStorage({
       cb(null, `${stamp}-${base}-poster${safeExt}`);
     } else {
       const safeExt = VIDEO_EXTENSIONS.has(ext) ? ext : '.mp4';
-      cb(null, `${stamp}-${base}${safeExt}`);
+      const generated = `${stamp}-${base}${safeExt}`;
+      inFlightUploads.add(generated);
+      cb(null, generated);
     }
   },
 });
@@ -586,8 +598,11 @@ app.post(
         return;
       }
 
-      const catalog = await reconcileCatalogWithDisk();
+      const catalog = await readCatalog();
       const body = req.body || {};
+
+      // Guard against duplicate entry for the same filename
+      catalog.videos = catalog.videos.filter((v) => v.filename !== videoFile.filename);
 
       const defaultTitle = path
         .basename(videoFile.originalname, path.extname(videoFile.originalname))
@@ -623,6 +638,7 @@ app.post(
 
       catalog.videos.unshift(newVideo);
       await writeCatalog(catalog);
+      inFlightUploads.delete(videoFile.filename);
 
       res.status(201).json({
         video: { ...newVideo, syncStatus: 'local' },
@@ -630,6 +646,8 @@ app.post(
         relativePath: newVideo.relativePath,
       });
     } catch (err) {
+      const videoFile = req.files?.video?.[0];
+      if (videoFile?.filename) inFlightUploads.delete(videoFile.filename);
       res.status(500).json({ error: err.message || 'Could not save uploaded video.' });
     }
   }

@@ -150,19 +150,20 @@ textarea:focus-visible {
   position: sticky;
   top: 0;
   z-index: 40;
-  height: var(--header-h);
-  background: rgba(8, 9, 11, 0.84);
+  width: 100%;
+  min-height: var(--header-h);
+  background: rgba(8, 9, 11, 0.88);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--line-hairline);
 }
 
 .header-inner {
-  height: 100%;
+  height: var(--header-h);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 16px;
 }
 
 .brand-mark {
@@ -390,8 +391,7 @@ textarea:focus-visible {
 .hero-stage {
   position: relative;
   width: 100%;
-  min-height: 540px;
-  height: clamp(540px, 72vh, 690px);
+  min-height: clamp(560px, 74vh, 700px);
   overflow: hidden;
   border-bottom: 1px solid var(--line-hairline);
   display: flex;
@@ -462,7 +462,7 @@ textarea:focus-visible {
   position: relative;
   z-index: 2;
   width: 100%;
-  padding-top: 64px;
+  padding-top: 88px;
   padding-bottom: 52px;
   display: flex;
   align-items: flex-end;
@@ -674,6 +674,14 @@ textarea:focus-visible {
   gap: 2px;
   padding-left: 16px;
   border-left: 1px solid var(--line-hairline);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.telemetry-value.path-wrap {
+  word-break: break-all;
+  overflow-wrap: anywhere;
+  font-size: 0.78rem;
 }
 
 .telemetry-label {
@@ -781,7 +789,7 @@ textarea:focus-visible {
   outline: none;
 }
 
-/* MUBI-inspired clean select with geometric wedge caret */
+/* Clean borderless-chrome select with crisp vector chevron */
 .wedge-select-wrap {
   position: relative;
   display: inline-flex;
@@ -791,9 +799,11 @@ textarea:focus-visible {
 .wedge-select {
   appearance: none;
   -webkit-appearance: none;
+  -moz-appearance: none;
+  background-image: none;
   height: 34px;
-  padding: 0 26px 0 10px;
-  background: transparent;
+  padding: 0 32px 0 12px;
+  background-color: transparent;
   border: 1px solid var(--line-hairline);
   border-radius: 2px;
   font-size: 0.72rem;
@@ -802,6 +812,11 @@ textarea:focus-visible {
   text-transform: uppercase;
   color: var(--ink-primary);
   cursor: pointer;
+  line-height: 1;
+}
+
+.wedge-select::-ms-expand {
+  display: none;
 }
 
 .wedge-select option {
@@ -809,14 +824,10 @@ textarea:focus-visible {
   color: var(--ink-primary);
 }
 
-.wedge-caret {
+.wedge-caret-icon {
   position: absolute;
-  right: 9px;
-  width: 0;
-  height: 0;
-  border-left: 4px solid transparent;
-  border-right: 4px solid transparent;
-  border-top: 5px solid var(--ink-secondary);
+  right: 10px;
+  color: var(--ink-secondary);
   pointer-events: none;
 }
 
@@ -1291,6 +1302,16 @@ textarea:focus-visible {
 .ledger-panel {
   background: var(--bg-surface);
   border: 1px solid var(--line-hairline);
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.commit-meta-mobile {
+  display: none;
+  font-size: 0.68rem;
+  color: var(--ink-muted);
+  margin-top: 5px;
 }
 
 .ledger-panel-head {
@@ -1831,12 +1852,16 @@ textarea:focus-visible {
   }
   .mobile-nav-drawer.open {
     display: block;
+    width: 100%;
+    overflow: hidden;
   }
   .mobile-nav-list {
     display: flex;
     flex-direction: column;
+    width: 100%;
   }
   .mobile-nav-item {
+    width: 100%;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1906,15 +1931,51 @@ textarea:focus-visible {
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 640px) {
+  .col-hide-sm {
+    display: none;
+  }
+  .commit-meta-mobile {
+    display: block;
+  }
+  .commit-table th,
+  .commit-table td {
+    padding: 11px 14px;
+  }
+}
+
+@media (max-width: 520px) {
+  .container {
+    padding-inline: 16px;
+  }
+  .header-inner {
+    gap: 8px;
+  }
+  .brand-mark {
+    gap: 8px;
+  }
+  .brand-title {
+    font-size: 0.88rem;
+    letter-spacing: 0.08em;
+  }
+  .header-actions {
+    gap: 6px;
+  }
   .header-actions .btn-label-hide-xs {
     display: none;
   }
   .header-actions .btn {
-    padding: 0 10px;
+    height: 34px;
+    padding: 0 9px;
+    gap: 5px;
+  }
+  .mobile-menu-btn {
+    width: 34px;
+    height: 34px;
   }
   .hero-title {
-    font-size: 2.25rem;
+    font-size: 1.92rem;
+    letter-spacing: -0.025em;
   }
   .toast-banner {
     left: 14px;
