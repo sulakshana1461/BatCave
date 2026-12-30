@@ -1,6 +1,27 @@
 {
   "vaultName": "BatCave",
   "jpName": "秘密基地・映像保管庫",
-  "updatedAt": "2026-12-30T15:35:00.000Z",
-  "videos": []
+  "updatedAt": "2026-12-30T16:02:14.568Z",
+  "videos": [
+    {
+      "id": "vid-90d9c63c",
+      "title": "VALORANT   2026 10 19 22 48 05",
+      "jpTitle": "収録映像",
+      "category": "Sakuga",
+      "studio": "BatCave Local",
+      "year": 2026,
+      "notes": "",
+      "filename": "myabpdph-valorant-2026-10-19-22-48-05.mp4",
+      "relativePath": "public/vault/videos/myabpdph-valorant-2026-10-19-22-48-05.mp4",
+      "videoUrl": "/vault/videos/myabpdph-valorant-2026-10-19-22-48-05.mp4",
+      "posterFilename": "myabpg9b-valorant-2026-10-19-22-48-05-poster.jpg",
+      "posterUrl": "/vault/posters/myabpg9b-valorant-2026-10-19-22-48-05-poster.jpg",
+      "sizeBytes": 331196426,
+      "durationSec": 279.298267,
+      "width": 1920,
+      "height": 1080,
+      "featured": true,
+      "addedAt": "2026-12-30T16:02:14.567Z"
+    }
+  ]
 }
