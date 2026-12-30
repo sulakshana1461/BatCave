@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { Play, Upload } from 'lucide-react';
 import { VaultVideo } from '../types';
-import { formatArchivalDate, formatBytes, formatDuration } from '../utils/format';
+import { formatArchivalDate, formatBytes, formatDuration, resolveAssetUrl } from '../utils/format';
 
 interface TimelineViewProps {
   videos: VaultVideo[];
@@ -71,9 +71,14 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                     aria-label={`Play ${video.title}`}
                   >
                     {video.posterUrl ? (
-                      <img src={video.posterUrl} alt={video.title} loading="lazy" />
+                      <img src={resolveAssetUrl(video.posterUrl)} alt={video.title} loading="lazy" />
                     ) : (
-                      <video src={`${video.videoUrl}#t=0.5`} muted playsInline preload="metadata" />
+                      <video
+                        src={`${resolveAssetUrl(video.videoUrl)}#t=0.5`}
+                        muted
+                        playsInline
+                        preload="metadata"
+                      />
                     )}
                   </button>
 

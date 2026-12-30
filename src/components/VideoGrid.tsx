@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { Play, Star, Trash2, Upload, FolderOpen, ArrowUpRight } from 'lucide-react';
 import { VaultVideo } from '../types';
-import { formatArchivalDate, formatBytes, formatDuration } from '../utils/format';
+import { formatArchivalDate, formatBytes, formatDuration, resolveAssetUrl } from '../utils/format';
 
 interface VideoGridProps {
   videos: VaultVideo[];
   hasAnyVideos: boolean;
   columns: 2 | 3;
+  hostedMode?: boolean;
   onPlay: (video: VaultVideo) => void;
   onFeature: (video: VaultVideo) => void;
   onDelete: (video: VaultVideo) => void;
@@ -19,6 +20,7 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
   videos,
   hasAnyVideos,
   columns,
+  hostedMode = false,
   onPlay,
   onFeature,
   onDelete,
@@ -64,14 +66,14 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
                     {video.posterUrl ? (
                       <img
                         className="still-poster"
-                        src={video.posterUrl}
+                        src={resolveAssetUrl(video.posterUrl)}
                         alt={video.title}
                         loading="lazy"
                       />
                     ) : (
                       <video
                         className="still-video-preview"
-                        src={`${video.videoUrl}#t=0.5`}
+                        src={`${resolveAssetUrl(video.videoUrl)}#t=0.5`}
                         muted
                         playsInline
                         preload="metadata"
@@ -117,26 +119,30 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
                     </span>
 
                     <div className="still-quick-actions">
-                      <button
-                        type="button"
-                        className="icon-btn"
-                        title={video.featured ? 'Featured on screening hero' : 'Set as hero feature'}
-                        aria-label={`Feature ${video.title}`}
-                        onClick={() => onFeature(video)}
-                        style={video.featured ? { color: 'var(--accent)' } : undefined}
-                      >
-                        <Star size={14} fill={video.featured ? 'currentColor' : 'none'} />
-                      </button>
+                      {(!hostedMode || video.id.startsWith('session-')) && (
+                        <>
+                          <button
+                            type="button"
+                            className="icon-btn"
+                            title={video.featured ? 'Featured on screening hero' : 'Set as hero feature'}
+                            aria-label={`Feature ${video.title}`}
+                            onClick={() => onFeature(video)}
+                            style={video.featured ? { color: 'var(--accent)' } : undefined}
+                          >
+                            <Star size={14} fill={video.featured ? 'currentColor' : 'none'} />
+                          </button>
 
-                      <button
-                        type="button"
-                        className="icon-btn danger"
-                        title="Remove video from internal vault folder"
-                        aria-label={`Delete ${video.title}`}
-                        onClick={() => onDelete(video)}
-                      >
-                        <Trash2 size={14} />
-                      </button>
+                          <button
+                            type="button"
+                            className="icon-btn danger"
+                            title={hostedMode ? 'Remove session preview' : 'Remove video from internal vault folder'}
+                            aria-label={`Delete ${video.title}`}
+                            onClick={() => onDelete(video)}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
                 </article>
@@ -154,7 +160,7 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
           <div className="chamber-banner">
             <div className="chamber-visual">
               <img
-                src="/art/vault-chamber.jpg"
+                src={resolveAssetUrl('art/vault-chamber.jpg')}
                 alt="Subterranean concrete BatCave screening vault chamber"
               />
             </div>

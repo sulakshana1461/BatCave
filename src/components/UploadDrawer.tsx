@@ -5,12 +5,14 @@ import { CATEGORIES, formatBytes, formatDuration } from '../utils/format';
 
 interface UploadDrawerProps {
   initialFile: File | null;
+  hostedMode?: boolean;
   onClose: () => void;
   onUploaded: (video: VaultVideo, copiedTo: string) => void;
 }
 
 export const UploadDrawer: React.FC<UploadDrawerProps> = ({
   initialFile,
+  hostedMode = false,
   onClose,
   onUploaded,
 }) => {
@@ -165,6 +167,36 @@ export const UploadDrawer: React.FC<UploadDrawerProps> = ({
       return;
     }
 
+    if (hostedMode) {
+      // Static GitHub Pages mode: create an instant local-session theater entry using object URLs
+      const sessionVideoUrl = URL.createObjectURL(file);
+      const sessionPosterUrl = posterBlob ? URL.createObjectURL(posterBlob) : null;
+      const previewVideo: VaultVideo = {
+        id: `session-${Date.now().toString(36)}`,
+        title: title.trim() || file.name,
+        jpTitle: jpTitle.trim() || 'プレビュー映像',
+        category,
+        studio: studio.trim() || 'Browser Session',
+        year: Number(year) || new Date().getFullYear(),
+        notes: notes.trim() || 'Loaded in browser preview mode. Run BatCave locally (npm start) to copy into public/vault/videos/ and sync to GitHub.',
+        filename: file.name,
+        relativePath: `session-preview/${file.name}`,
+        videoUrl: sessionVideoUrl,
+        posterFilename: null,
+        posterUrl: sessionPosterUrl,
+        sizeBytes: file.size,
+        durationSec,
+        width: dimensions.w,
+        height: dimensions.h,
+        featured,
+        addedAt: new Date().toISOString(),
+        syncStatus: 'local',
+      };
+      submittingRef.current = false;
+      onUploaded(previewVideo, 'browser session preview');
+      return;
+    }
+
     submittingRef.current = true;
     setUploading(true);
     setProgress(0);
@@ -289,7 +321,16 @@ export const UploadDrawer: React.FC<UploadDrawerProps> = ({
           <div className="notice-box" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <FolderOpen size={15} style={{ color: 'var(--accent)', flexShrink: 0 }} />
             <span className="mono" style={{ fontSize: '0.72rem' }}>
-              Target internal folder: <strong>public/vault/videos/</strong> (Git LFS enabled)
+              {hostedMode ? (
+                <>
+                  Hosted preview mode: plays locally in your browser. Run <strong>npm start</strong> locally
+                  to copy into <strong>public/vault/videos/</strong> &amp; sync to GitHub.
+                </>
+              ) : (
+                <>
+                  Target internal folder: <strong>public/vault/videos/</strong> (Git LFS enabled)
+                </>
+              )}
             </span>
           </div>
 
@@ -444,7 +485,13 @@ export const UploadDrawer: React.FC<UploadDrawerProps> = ({
               disabled={!file || uploading}
             >
               {uploading ? <CheckCircle2 size={14} /> : <Upload size={14} />}
-              <span>{uploading ? `Copying ${progress}%` : 'Copy To Vault Folder'}</span>
+              <span>
+                {uploading
+                  ? `Copying ${progress}%`
+                  : hostedMode
+                    ? 'Load Into Screening Vault'
+                    : 'Copy To Vault Folder'}
+              </span>
             </button>
           </div>
         </form>

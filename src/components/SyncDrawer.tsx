@@ -15,6 +15,7 @@ import { formatArchivalDateTime, formatBytes } from '../utils/format';
 
 interface SyncDrawerProps {
   syncStatus: SyncStatus | null;
+  hostedMode?: boolean;
   onClose: () => void;
   onSynced: (nextStatus: SyncStatus) => void;
   onToast: (message: string, ok?: boolean) => void;
@@ -22,6 +23,7 @@ interface SyncDrawerProps {
 
 export const SyncDrawer: React.FC<SyncDrawerProps> = ({
   syncStatus,
+  hostedMode = false,
   onClose,
   onSynced,
   onToast,
@@ -230,15 +232,17 @@ export const SyncDrawer: React.FC<SyncDrawerProps> = ({
                     <ExternalLink size={14} />
                   </a>
                 )}
-                <button
-                  type="button"
-                  className="icon-btn"
-                  onClick={() => setShowSettings((prev) => !prev)}
-                  title="Configure GitHub remote URL or token"
-                  aria-expanded={showSettings}
-                >
-                  <Settings2 size={15} />
-                </button>
+                {!hostedMode && (
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    onClick={() => setShowSettings((prev) => !prev)}
+                    title="Configure GitHub remote URL or token"
+                    aria-expanded={showSettings}
+                  >
+                    <Settings2 size={15} />
+                  </button>
+                )}
               </div>
             </div>
 
@@ -258,8 +262,32 @@ export const SyncDrawer: React.FC<SyncDrawerProps> = ({
             </div>
           </div>
 
-          {/* Expandable Remote & PAT Config */}
-          {(showSettings || !syncStatus?.repoUrl) && (
+          {hostedMode ? (
+            <>
+              <div className="notice-box ok" style={{ display: 'flex', gap: 10 }}>
+                <CheckCircle2 size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+                <span>
+                  <strong>Hosted Live on GitHub Pages.</strong> Every commit pushed from your local
+                  BatCave server automatically triggers GitHub Actions to rebuild and publish new clips
+                  here.
+                </span>
+              </div>
+
+              <div className="notice-box" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div className="mono" style={{ fontSize: '0.7rem', letterSpacing: '0.12em', color: 'var(--ink-secondary)' }}>
+                  HOW TO SYNC NEW LOCAL VIDEOS TO THIS SITE
+                </div>
+                <ol style={{ margin: 0, paddingLeft: 18, fontSize: '0.82rem', color: 'var(--ink-secondary)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <li>Run <code>npm start</code> inside your local <code>batcave</code> folder and open <code>http://127.0.0.1:4180</code>.</li>
+                  <li>Upload local videos — BatCave copies them into <code>public/vault/videos/</code> (tracked with Git LFS).</li>
+                  <li>Click <strong>Sync To GitHub</strong> — GitHub Actions automatically updates this live site.</li>
+                </ol>
+              </div>
+            </>
+          ) : (
+            <>
+              {/* Expandable Remote & PAT Config */}
+              {(showSettings || !syncStatus?.repoUrl) && (
             <form
               onSubmit={handleSaveConfig}
               style={{
@@ -416,29 +444,57 @@ export const SyncDrawer: React.FC<SyncDrawerProps> = ({
               ))}
             </div>
           )}
+            </>
+          )}
         </div>
 
         <div className="drawer-footer">
-          <button
-            type="button"
-            className="btn btn-subtle"
-            onClick={handlePull}
-            disabled={Boolean(busy) || !syncStatus?.repoUrl}
-          >
-            <ArrowDownToLine size={14} />
-            <span>{busy === 'pull' ? 'Pulling...' : 'Pull'}</span>
-          </button>
+          {hostedMode ? (
+            <>
+              <a
+                href={`${syncStatus?.webUrl || 'https://github.com/sulakshana1461/BatCave'}/actions`}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-subtle"
+              >
+                <ExternalLink size={14} />
+                <span>Deploy Workflow</span>
+              </a>
+              <a
+                href={syncStatus?.webUrl || 'https://github.com/sulakshana1461/BatCave'}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-crimson"
+                style={{ flex: 1 }}
+              >
+                <GitBranch size={14} />
+                <span>Open GitHub Repository</span>
+              </a>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="btn btn-subtle"
+                onClick={handlePull}
+                disabled={Boolean(busy) || !syncStatus?.repoUrl}
+              >
+                <ArrowDownToLine size={14} />
+                <span>{busy === 'pull' ? 'Pulling...' : 'Pull'}</span>
+              </button>
 
-          <button
-            type="button"
-            className="btn btn-crimson"
-            style={{ flex: 1 }}
-            onClick={handlePush}
-            disabled={Boolean(busy) || !syncStatus?.repoUrl}
-          >
-            <RefreshCw size={14} className={busy === 'push' ? 'spin' : ''} />
-            <span>{busy === 'push' ? 'Syncing To GitHub...' : 'Sync To GitHub'}</span>
-          </button>
+              <button
+                type="button"
+                className="btn btn-crimson"
+                style={{ flex: 1 }}
+                onClick={handlePush}
+                disabled={Boolean(busy) || !syncStatus?.repoUrl}
+              >
+                <RefreshCw size={14} className={busy === 'push' ? 'spin' : ''} />
+                <span>{busy === 'push' ? 'Syncing To GitHub...' : 'Sync To GitHub'}</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
     </div>

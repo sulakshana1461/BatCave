@@ -53,3 +53,20 @@ export function formatResolution(width: number, height: number): string {
 }
 
 export const CATEGORIES = ['All', 'Sakuga', 'OVA', 'Opening', 'AMV', 'Short', 'Archive'] as const;
+
+export const GITHUB_OWNER = 'sulakshana1461';
+export const GITHUB_REPO = 'BatCave';
+export const GITHUB_WEB_URL = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}`;
+
+/**
+ * Resolves a site-relative asset path (e.g. "art/hero-vault.jpg" or "/vault/videos/foo.mp4")
+ * cleanly under both local root "/" and GitHub Pages subpaths "/BatCave/".
+ */
+export function resolveAssetUrl(rawPath: string | null | undefined): string {
+  if (!rawPath) return '';
+  if (/^(https?:|blob:|data:)/i.test(rawPath)) return rawPath;
+  const clean = rawPath.replace(/^\/+/, '');
+  const base = import.meta.env.BASE_URL || './';
+  return base.endsWith('/') ? `${base}${clean}` : `${base}/${clean}`;
+}
+

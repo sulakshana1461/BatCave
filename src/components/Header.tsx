@@ -10,6 +10,7 @@ interface HeaderProps {
   onOpenSync: () => void;
   syncStatus: SyncStatus | null;
   isSyncing: boolean;
+  hostedMode?: boolean;
 }
 
 const NAV_ITEMS: Array<{ id: ActiveTab; label: string; jp: string }> = [
@@ -25,6 +26,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenSync,
   syncStatus,
   isSyncing,
+  hostedMode = false,
 }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -89,7 +91,7 @@ export const Header: React.FC<HeaderProps> = ({
               <span className={`status-dot ${isSynced ? 'synced' : 'pending'}`} />
             )}
             <GitBranch size={14} />
-            <span className="btn-label-hide-xs">Sync GitHub</span>
+            <span className="btn-label-hide-xs">{hostedMode ? 'GitHub Live' : 'Sync GitHub'}</span>
             {pendingCount > 0 && (
               <span className="sync-count-pill tabular">{pendingCount}</span>
             )}

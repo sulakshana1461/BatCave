@@ -7,10 +7,12 @@ import {
   formatBytes,
   formatDuration,
   formatResolution,
+  resolveAssetUrl,
 } from '../utils/format';
 
 interface ScreeningModalProps {
   video: VaultVideo;
+  hostedMode?: boolean;
   onClose: () => void;
   onUpdated: (updated: VaultVideo) => void;
   onDelete: (video: VaultVideo) => void;
@@ -18,6 +20,7 @@ interface ScreeningModalProps {
 
 export const ScreeningModal: React.FC<ScreeningModalProps> = ({
   video,
+  hostedMode = false,
   onClose,
   onUpdated,
   onDelete,
@@ -121,8 +124,8 @@ export const ScreeningModal: React.FC<ScreeningModalProps> = ({
           <video
             ref={videoRef}
             className="screening-video"
-            src={video.videoUrl}
-            poster={video.posterUrl || undefined}
+            src={resolveAssetUrl(video.videoUrl)}
+            poster={video.posterUrl ? resolveAssetUrl(video.posterUrl) : undefined}
             controls
             autoPlay
             playsInline
@@ -191,115 +194,137 @@ export const ScreeningModal: React.FC<ScreeningModalProps> = ({
             </div>
           </div>
 
-          <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div className="field">
-              <label htmlFor="edit-title">Title</label>
-              <input
-                id="edit-title"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="field">
-              <label htmlFor="edit-jp">Japanese Subtitle</label>
-              <input
-                id="edit-jp"
-                value={jpTitle}
-                onChange={(e) => setJpTitle(e.target.value)}
-                placeholder="深夜の記録"
-              />
-            </div>
-
-            <div className="field-grid">
-              <div className="field">
-                <label htmlFor="edit-cat">Category</label>
-                <select id="edit-cat" value={category} onChange={(e) => setCategory(e.target.value)}>
-                  {CATEGORIES.filter((c) => c !== 'All').map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
+          {hostedMode && !video.id.startsWith('session-') ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div className="notice-box" style={{ fontSize: '0.78rem', color: 'var(--ink-secondary)' }}>
+                <strong>Hosted Archive Screening:</strong> Playing synced reel directly from GitHub
+                Pages. Edit metadata or remove files from your local BatCave studio (<code>npm start</code>)
+                and sync to update the hosted vault.
               </div>
-              <div className="field">
-                <label htmlFor="edit-year">Year</label>
-                <input
-                  id="edit-year"
-                  type="number"
-                  value={year}
-                  onChange={(e) => setYear(e.target.value)}
-                />
+              {video.notes && (
+                <div>
+                  <span className="kv-label" style={{ marginBottom: 4 }}>Archival Notes</span>
+                  <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--ink-secondary)' }}>
+                    {video.notes}
+                  </p>
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
+              <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div className="field">
+                  <label htmlFor="edit-title">Title</label>
+                  <input
+                    id="edit-title"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="field">
+                  <label htmlFor="edit-jp">Japanese Subtitle</label>
+                  <input
+                    id="edit-jp"
+                    value={jpTitle}
+                    onChange={(e) => setJpTitle(e.target.value)}
+                    placeholder="深夜の記録"
+                  />
+                </div>
+
+                <div className="field-grid">
+                  <div className="field">
+                    <label htmlFor="edit-cat">Category</label>
+                    <select id="edit-cat" value={category} onChange={(e) => setCategory(e.target.value)}>
+                      {CATEGORIES.filter((c) => c !== 'All').map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="field">
+                    <label htmlFor="edit-year">Year</label>
+                    <input
+                      id="edit-year"
+                      type="number"
+                      value={year}
+                      onChange={(e) => setYear(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div className="field">
+                  <label htmlFor="edit-studio">Studio / Source</label>
+                  <input
+                    id="edit-studio"
+                    value={studio}
+                    onChange={(e) => setStudio(e.target.value)}
+                  />
+                </div>
+
+                <div className="field">
+                  <label htmlFor="edit-notes">Archival Notes</label>
+                  <textarea
+                    id="edit-notes"
+                    rows={2}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                  />
+                </div>
+
+                {!hostedMode && (
+                  <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+                    <button type="submit" className="btn btn-crimson" style={{ flex: 1 }} disabled={saving}>
+                      {savedFlag ? <Check size={14} /> : <Save size={14} />}
+                      <span>{savedFlag ? 'Saved' : saving ? 'Saving...' : 'Save Info'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-subtle"
+                      onClick={handleFeature}
+                      title="Feature this video on the hero screening stage"
+                    >
+                      <Star size={14} fill={video.featured ? '#E01E2F' : 'none'} />
+                    </button>
+                  </div>
+                )}
+              </form>
+
+              <div style={{ marginTop: 'auto', paddingTop: 12, borderTop: '1px solid var(--line-hairline)' }}>
+                {confirmDelete ? (
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button
+                      type="button"
+                      className="btn btn-danger"
+                      style={{ flex: 1 }}
+                      onClick={() => onDelete(video)}
+                    >
+                      {hostedMode ? 'Confirm Remove Preview' : 'Confirm Delete File'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-subtle"
+                      onClick={() => setConfirmDelete(false)}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn btn-danger"
+                    style={{ width: '100%' }}
+                    onClick={() => setConfirmDelete(true)}
+                  >
+                    <Trash2 size={14} />
+                    <span>{hostedMode ? 'Remove Session Preview' : 'Delete From Local Folder'}</span>
+                  </button>
+                )}
               </div>
-            </div>
-
-            <div className="field">
-              <label htmlFor="edit-studio">Studio / Source</label>
-              <input
-                id="edit-studio"
-                value={studio}
-                onChange={(e) => setStudio(e.target.value)}
-              />
-            </div>
-
-            <div className="field">
-              <label htmlFor="edit-notes">Archival Notes</label>
-              <textarea
-                id="edit-notes"
-                rows={2}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-              />
-            </div>
-
-            <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
-              <button type="submit" className="btn btn-crimson" style={{ flex: 1 }} disabled={saving}>
-                {savedFlag ? <Check size={14} /> : <Save size={14} />}
-                <span>{savedFlag ? 'Saved' : saving ? 'Saving...' : 'Save Info'}</span>
-              </button>
-              <button
-                type="button"
-                className="btn btn-subtle"
-                onClick={handleFeature}
-                title="Feature this video on the hero screening stage"
-              >
-                <Star size={14} fill={video.featured ? '#E01E2F' : 'none'} />
-              </button>
-            </div>
-          </form>
-
-          <div style={{ marginTop: 'auto', paddingTop: 12, borderTop: '1px solid var(--line-hairline)' }}>
-            {confirmDelete ? (
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button
-                  type="button"
-                  className="btn btn-danger"
-                  style={{ flex: 1 }}
-                  onClick={() => onDelete(video)}
-                >
-                  Confirm Delete File
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-subtle"
-                  onClick={() => setConfirmDelete(false)}
-                >
-                  Cancel
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                className="btn btn-danger"
-                style={{ width: '100%' }}
-                onClick={() => setConfirmDelete(true)}
-              >
-                <Trash2 size={14} />
-                <span>Delete From Local Folder</span>
-              </button>
-            )}
-          </div>
+            </>
+          )}
         </aside>
       </div>
     </div>

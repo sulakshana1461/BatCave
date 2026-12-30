@@ -1,7 +1,13 @@
 import React from 'react';
 import { Play, Upload, GitBranch, HardDrive, ExternalLink } from 'lucide-react';
 import { SyncStatus, VaultVideo } from '../types';
-import { formatArchivalDate, formatBytes, formatDuration, formatResolution } from '../utils/format';
+import {
+  formatArchivalDate,
+  formatBytes,
+  formatDuration,
+  formatResolution,
+  resolveAssetUrl,
+} from '../utils/format';
 
 interface HeroStageProps {
   featuredVideo: VaultVideo | null;
@@ -29,10 +35,10 @@ export const HeroStage: React.FC<HeroStageProps> = ({
       <div className="hero-media">
         {featuredVideo ? (
           featuredVideo.posterUrl ? (
-            <img src={featuredVideo.posterUrl} alt={featuredVideo.title} />
+            <img src={resolveAssetUrl(featuredVideo.posterUrl)} alt={featuredVideo.title} />
           ) : (
             <video
-              src={`${featuredVideo.videoUrl}#t=0.5`}
+              src={`${resolveAssetUrl(featuredVideo.videoUrl)}#t=0.5`}
               muted
               playsInline
               preload="metadata"
@@ -40,7 +46,7 @@ export const HeroStage: React.FC<HeroStageProps> = ({
           )
         ) : (
           <img
-            src="/art/hero-vault.jpg"
+            src={resolveAssetUrl('art/hero-vault.jpg')}
             alt="Rain-slicked midnight Tokyo brutalist rooftop observatory"
           />
         )}

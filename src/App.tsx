@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, AlertCircle } from 'lucide-react';
-import { ActiveTab, SyncStatus, VaultVideo } from './types';
+import { ActiveTab, CommitRecord, SyncStatus, VaultVideo } from './types';
+import { GITHUB_OWNER, GITHUB_REPO, GITHUB_WEB_URL, resolveAssetUrl } from './utils/format';
 import { Header } from './components/Header';
 import { HeroStage } from './components/HeroStage';
 import { FilterBar, SortMode, SyncFilter } from './components/FilterBar';
@@ -16,10 +17,16 @@ interface ToastState {
   ok: boolean;
 }
 
+function isJsonResponse(res: Response): boolean {
+  const ct = res.headers.get('content-type') || '';
+  return res.ok && ct.toLowerCase().includes('application/json');
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('vault');
   const [videos, setVideos] = useState<VaultVideo[]>([]);
   const [syncStatus, setSyncStatus] = useState<SyncStatus | null>(null);
+  const [hostedMode, setHostedMode] = useState(false);
   const [loading, setLoading] = useState(true);
 
   // Filters
@@ -46,26 +53,103 @@ export default function App() {
     return () => clearTimeout(t);
   }, [toast]);
 
+  const loadHostedFallback = useCallback(async () => {
+    setHostedMode(true);
+
+    // 1. Read static synced catalog.json deployed alongside GitHub Pages
+    let staticVideos: VaultVideo[] = [];
+    try {
+      const catRes = await fetch(resolveAssetUrl('vault/catalog.json'), { cache: 'no-cache' });
+      if (catRes.ok) {
+        const catData = await catRes.json();
+        if (Array.isArray(catData.videos)) {
+          staticVideos = catData.videos.map((v: VaultVideo) => ({
+            ...v,
+            syncStatus: 'synced',
+          }));
+        }
+      }
+    } catch {
+      // empty catalog fallback
+    }
+
+    setVideos((prev) => {
+      const sessionPreviews = prev.filter((v) => v.id.startsWith('session-'));
+      return [...sessionPreviews, ...staticVideos];
+    });
+
+    const totalDiskBytes = staticVideos.reduce((acc, v) => acc + (v.sizeBytes || 0), 0);
+
+    // 2. Fetch live recent commits directly from GitHub public REST API
+    let recentCommits: CommitRecord[] = [];
+    try {
+      const ghRes = await fetch(
+        `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/commits?per_page=15`
+      );
+      if (ghRes.ok) {
+        const rawCommits = await ghRes.json();
+        if (Array.isArray(rawCommits)) {
+          recentCommits = rawCommits.map((item: {
+            sha: string;
+            commit?: {
+              message?: string;
+              author?: { name?: string; date?: string };
+            };
+          }) => ({
+            hash: item.sha,
+            shortHash: item.sha.slice(0, 7),
+            subject: (item.commit?.message || '').split('\n')[0],
+            author: item.commit?.author?.name || GITHUB_OWNER,
+            date: item.commit?.author?.date || '',
+            summary: '',
+          }));
+        }
+      }
+    } catch {
+      // rate limit or offline — keep clean fallback
+    }
+
+    setSyncStatus({
+      isGitRepo: true,
+      repoUrl: `${GITHUB_WEB_URL}.git`,
+      webUrl: GITHUB_WEB_URL,
+      branch: 'main',
+      hasUpstream: true,
+      unpushedCommits: 0,
+      pendingFiles: [],
+      oversizedFiles: [],
+      recentCommits,
+      hasSavedToken: false,
+      lastSyncAt: recentCommits[0]?.date || null,
+      vaultDiskBytes: totalDiskBytes,
+      internalFolder: 'public/vault/videos',
+      absoluteVaultPath: 'GitHub Pages · public/vault/videos',
+    });
+  }, []);
+
   const fetchVaultData = useCallback(async () => {
     try {
       const [videosRes, syncRes] = await Promise.all([
         fetch('/api/videos'),
         fetch('/api/sync/status'),
       ]);
-      if (videosRes.ok) {
-        const vData = await videosRes.json();
+
+      if (isJsonResponse(videosRes) && isJsonResponse(syncRes)) {
+        setHostedMode(false);
+        const [vData, sData] = await Promise.all([videosRes.json(), syncRes.json()]);
         setVideos(Array.isArray(vData.videos) ? vData.videos : []);
-      }
-      if (syncRes.ok) {
-        const sData = await syncRes.json();
         setSyncStatus(sData);
+        return;
       }
+
+      // Running on static host (GitHub Pages) where Express /api is not mounted
+      await loadHostedFallback();
     } catch {
-      showToast('Local BatCave API server is unreachable.', false);
+      await loadHostedFallback();
     } finally {
       setLoading(false);
     }
-  }, [showToast]);
+  }, [loadHostedFallback]);
 
   useEffect(() => {
     fetchVaultData();
@@ -101,6 +185,12 @@ export default function App() {
   }, [videos, category, syncFilter, searchQuery, sortMode]);
 
   const handleFeature = async (video: VaultVideo) => {
+    if (hostedMode) {
+      setVideos((prev) => prev.map((v) => ({ ...v, featured: v.id === video.id })));
+      showToast(`Pinned "${video.title}" to the screening hero for this session.`);
+      return;
+    }
+
     const res = await fetch(`/api/videos/${encodeURIComponent(video.id)}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -113,6 +203,13 @@ export default function App() {
   };
 
   const handleDelete = async (video: VaultVideo) => {
+    if (hostedMode || video.id.startsWith('session-')) {
+      setVideos((prev) => prev.filter((v) => v.id !== video.id));
+      if (screeningVideo?.id === video.id) setScreeningVideo(null);
+      showToast(`Removed "${video.title}" from browser session preview.`);
+      return;
+    }
+
     const res = await fetch(`/api/videos/${encodeURIComponent(video.id)}`, {
       method: 'DELETE',
     });
@@ -146,6 +243,7 @@ export default function App() {
           onOpenSync={() => setSyncOpen(true)}
           syncStatus={syncStatus}
           isSyncing={false}
+          hostedMode={hostedMode}
         />
 
         <main className="vault-main">
@@ -190,6 +288,7 @@ export default function App() {
                   videos={filteredVideos}
                   hasAnyVideos={videos.length > 0}
                   columns={columns}
+                  hostedMode={hostedMode}
                   onPlay={(v) => setScreeningVideo(v)}
                   onFeature={handleFeature}
                   onDelete={handleDelete}
@@ -231,7 +330,7 @@ export default function App() {
 
         <footer className="site-footer">
           <div className="container footer-inner">
-            <span>BATCAVE // 秘密基地・映像保管庫 — LOCAL ANIME SCREENING ARCHIVE</span>
+            <span>BATCAVE // 秘密基地・映像保管庫 — {hostedMode ? 'HOSTED ON GITHUB PAGES' : 'LOCAL ANIME SCREENING ARCHIVE'}</span>
             <span>INTERNAL MEDIA PATH: public/vault/videos/</span>
           </div>
         </footer>
@@ -240,10 +339,11 @@ export default function App() {
       {screeningVideo && (
         <ScreeningModal
           video={screeningVideo}
+          hostedMode={hostedMode}
           onClose={() => setScreeningVideo(null)}
           onUpdated={(updated) => {
             setScreeningVideo(updated);
-            fetchVaultData();
+            if (!hostedMode) fetchVaultData();
           }}
           onDelete={handleDelete}
         />
@@ -252,6 +352,7 @@ export default function App() {
       {uploadOpen && (
         <UploadDrawer
           initialFile={droppedFile}
+          hostedMode={hostedMode}
           onClose={() => {
             setUploadOpen(false);
             setDroppedFile(null);
@@ -259,8 +360,16 @@ export default function App() {
           onUploaded={async (video, copiedTo) => {
             setUploadOpen(false);
             setDroppedFile(null);
-            await fetchVaultData();
-            showToast(`Copied "${video.title}" → ${copiedTo}`, true);
+            if (hostedMode) {
+              setVideos((prev) => {
+                const cleared = video.featured ? prev.map((v) => ({ ...v, featured: false })) : prev;
+                return [video, ...cleared];
+              });
+              showToast(`Loaded "${video.title}" in browser preview mode.`, true);
+            } else {
+              await fetchVaultData();
+              showToast(`Copied "${video.title}" → ${copiedTo}`, true);
+            }
           }}
         />
       )}
@@ -268,6 +377,7 @@ export default function App() {
       {syncOpen && (
         <SyncDrawer
           syncStatus={syncStatus}
+          hostedMode={hostedMode}
           onClose={() => setSyncOpen(false)}
           onSynced={async (nextStatus) => {
             setSyncStatus(nextStatus);
