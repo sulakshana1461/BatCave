@@ -1,0 +1,14 @@
+# Dependencies & build output
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Local secrets (NEVER commit personal tokens)
+.batcave-sync.local.json
+.env
+.env.local
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+*.log
