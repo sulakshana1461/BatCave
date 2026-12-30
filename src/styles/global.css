@@ -789,21 +789,19 @@ textarea:focus-visible {
   outline: none;
 }
 
-/* Clean borderless-chrome select with crisp vector chevron */
-.wedge-select-wrap {
+/* Custom archival dropdown — zero native OS select double-caret glitches */
+.archival-dropdown {
   position: relative;
-  display: inline-flex;
-  align-items: center;
+  display: inline-block;
 }
 
-.wedge-select {
-  appearance: none;
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  background-image: none;
+.archival-dropdown-trigger {
   height: 34px;
-  padding: 0 32px 0 12px;
-  background-color: transparent;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: transparent;
   border: 1px solid var(--line-hairline);
   border-radius: 2px;
   font-size: 0.72rem;
@@ -811,24 +809,66 @@ textarea:focus-visible {
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ink-primary);
-  cursor: pointer;
-  line-height: 1;
+  white-space: nowrap;
+  transition: border-color 160ms var(--ease-cinema), background-color 160ms var(--ease-cinema);
 }
 
-.wedge-select::-ms-expand {
-  display: none;
+.archival-dropdown-trigger:hover,
+.archival-dropdown-trigger.open {
+  border-color: var(--line-strong);
+  background: var(--bg-surface);
 }
 
-.wedge-select option {
-  background: #101115;
+.dropdown-chevron {
+  color: var(--ink-secondary);
+  transition: transform 180ms var(--ease-cinema);
+  flex-shrink: 0;
+}
+
+.dropdown-chevron.rotated {
+  transform: rotate(180deg);
+}
+
+.archival-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 178px;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  background: var(--bg-surface);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65);
+  z-index: 35;
+}
+
+.archival-dropdown-item {
+  width: 100%;
+  padding: 9px 12px;
+  background: transparent;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+  text-align: left;
+  transition: background-color 140ms, color 140ms;
+}
+
+.archival-dropdown-item:hover {
+  background: var(--bg-elevated);
   color: var(--ink-primary);
 }
 
-.wedge-caret-icon {
-  position: absolute;
-  right: 10px;
-  color: var(--ink-secondary);
-  pointer-events: none;
+.archival-dropdown-item.selected {
+  color: var(--ink-primary);
+  font-weight: 600;
 }
 
 .density-toggle {

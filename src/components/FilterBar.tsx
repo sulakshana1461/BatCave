@@ -1,10 +1,104 @@
-import React from 'react';
-import { Search, LayoutGrid, Rows2, ChevronDown } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Search, LayoutGrid, Rows2, ChevronDown, Check } from 'lucide-react';
 import { SyncStatus } from '../types';
 import { CATEGORIES, formatBytes } from '../utils/format';
 
 export type SortMode = 'newest' | 'title' | 'size' | 'duration';
 export type SyncFilter = 'all' | 'synced' | 'unsynced';
+
+interface DropdownOption<T extends string> {
+  value: T;
+  label: string;
+}
+
+interface ArchivalDropdownProps<T extends string> {
+  value: T;
+  options: DropdownOption<T>[];
+  onChange: (val: T) => void;
+  ariaLabel: string;
+}
+
+function ArchivalDropdown<T extends string>({
+  value,
+  options,
+  onChange,
+  ariaLabel,
+}: ArchivalDropdownProps<T>) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onDocClick);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  const active = options.find((o) => o.value === value) || options[0];
+
+  return (
+    <div ref={rootRef} className="archival-dropdown">
+      <button
+        type="button"
+        className={`archival-dropdown-trigger ${open ? 'open' : ''}`}
+        aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+      >
+        <span>{active.label}</span>
+        <ChevronDown size={13} className={`dropdown-chevron ${open ? 'rotated' : ''}`} />
+      </button>
+
+      {open && (
+        <ul className="archival-dropdown-menu" role="listbox" aria-label={ariaLabel}>
+          {options.map((opt) => {
+            const selected = opt.value === value;
+            return (
+              <li key={opt.value} role="option" aria-selected={selected}>
+                <button
+                  type="button"
+                  className={`archival-dropdown-item ${selected ? 'selected' : ''}`}
+                  onClick={() => {
+                    onChange(opt.value);
+                    setOpen(false);
+                  }}
+                >
+                  <span>{opt.label}</span>
+                  {selected && <Check size={12} style={{ color: 'var(--accent)' }} />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+const SYNC_OPTIONS: DropdownOption<SyncFilter>[] = [
+  { value: 'all', label: 'All Sync States' },
+  { value: 'synced', label: 'GitHub Synced' },
+  { value: 'unsynced', label: 'Local / Unsynced' },
+];
+
+const SORT_OPTIONS: DropdownOption<SortMode>[] = [
+  { value: 'newest', label: 'Newest Added' },
+  { value: 'title', label: 'Title A–Z' },
+  { value: 'size', label: 'File Size' },
+  { value: 'duration', label: 'Runtime' },
+];
 
 interface FilterBarProps {
   totalCount: number;
@@ -104,34 +198,19 @@ export const FilterBar: React.FC<FilterBarProps> = ({
               />
             </div>
 
-            <div className="wedge-select-wrap">
-              <select
-                className="wedge-select"
-                value={syncFilter}
-                onChange={(e) => onSyncFilterChange(e.target.value as SyncFilter)}
-                aria-label="Filter by GitHub sync status"
-              >
-                <option value="all">All Sync States</option>
-                <option value="synced">GitHub Synced</option>
-                <option value="unsynced">Local / Unsynced</option>
-              </select>
-              <ChevronDown size={13} className="wedge-caret-icon" aria-hidden="true" />
-            </div>
+            <ArchivalDropdown
+              value={syncFilter}
+              options={SYNC_OPTIONS}
+              onChange={onSyncFilterChange}
+              ariaLabel="Filter by GitHub sync status"
+            />
 
-            <div className="wedge-select-wrap">
-              <select
-                className="wedge-select"
-                value={sortMode}
-                onChange={(e) => onSortChange(e.target.value as SortMode)}
-                aria-label="Sort vault clips"
-              >
-                <option value="newest">Newest Added</option>
-                <option value="title">Title A–Z</option>
-                <option value="size">File Size</option>
-                <option value="duration">Runtime</option>
-              </select>
-              <ChevronDown size={13} className="wedge-caret-icon" aria-hidden="true" />
-            </div>
+            <ArchivalDropdown
+              value={sortMode}
+              options={SORT_OPTIONS}
+              onChange={onSortChange}
+              ariaLabel="Sort vault clips"
+            />
 
             <div className="density-toggle" aria-label="Grid column density">
               <button
