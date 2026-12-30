@@ -17,6 +17,7 @@ const __dirname = path.dirname(__filename);
 const ROOT_DIR = __dirname;
 const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
+const DOCS_DIR = path.join(ROOT_DIR, 'docs');
 const VAULT_DIR = path.join(PUBLIC_DIR, 'vault');
 const VIDEOS_DIR = path.join(VAULT_DIR, 'videos');
 const POSTERS_DIR = path.join(VAULT_DIR, 'posters');
@@ -80,6 +81,31 @@ async function readCatalog() {
 async function writeCatalog(catalog) {
   catalog.updatedAt = new Date().toISOString();
   await fs.writeFile(CATALOG_PATH, JSON.stringify(catalog, null, 2) + '\n', 'utf8');
+}
+
+/**
+ * Mirrors vault catalog.json and lightweight posters/ into docs/vault/
+ * so GitHub Pages (serving main /docs) updates automatically on every Sync GitHub push.
+ */
+async function mirrorVaultMetadataToDocs() {
+  if (!fsSync.existsSync(DOCS_DIR)) return;
+  const docsVaultDir = path.join(DOCS_DIR, 'vault');
+  const docsPostersDir = path.join(docsVaultDir, 'posters');
+  await fs.mkdir(docsPostersDir, { recursive: true });
+  await fs.copyFile(CATALOG_PATH, path.join(docsVaultDir, 'catalog.json'));
+
+  const srcPosters = new Set(
+    (await fs.readdir(POSTERS_DIR).catch(() => [])).filter((f) => f !== '.gitkeep')
+  );
+  const existingDocsPosters = await fs.readdir(docsPostersDir).catch(() => []);
+  for (const oldFile of existingDocsPosters) {
+    if (oldFile !== '.gitkeep' && !srcPosters.has(oldFile)) {
+      await fs.unlink(path.join(docsPostersDir, oldFile)).catch(() => {});
+    }
+  }
+  for (const file of srcPosters) {
+    await fs.copyFile(path.join(POSTERS_DIR, file), path.join(docsPostersDir, file));
+  }
 }
 
 async function readLocalSyncConfig() {
@@ -830,8 +856,14 @@ app.post('/api/sync/push', async (req, res) => {
       return;
     }
 
+    // Mirror updated catalog + posters into docs/vault/ for GitHub Pages hosting
+    await mirrorVaultMetadataToDocs();
+
     // Step 1: Stage
-    const addArgs = scope === 'vault' ? ['add', '-A', '--', 'public/vault'] : ['add', '-A'];
+    const addArgs =
+      scope === 'vault'
+        ? ['add', '-A', '--', 'public/vault', ...(fsSync.existsSync(DOCS_DIR) ? ['docs/vault'] : [])]
+        : ['add', '-A'];
     const addRes = await runGit(addArgs);
     if (!addRes.ok) {
       pushLog('git add', 'error', addRes.stderr || 'Failed to stage files.');

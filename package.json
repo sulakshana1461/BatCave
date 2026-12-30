@@ -9,6 +9,7 @@
     "dev:web": "vite --port 5173 --strictPort",
     "dev:api": "node server.js",
     "build": "tsc --noEmit && vite build",
+    "build:pages": "tsc --noEmit && vite build && node scripts/build-pages.mjs",
     "start": "node server.js"
   },
   "dependencies": {
