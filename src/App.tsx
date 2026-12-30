@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, AlertCircle } from 'lucide-react';
 import { ActiveTab, CommitRecord, SyncStatus, VaultVideo } from './types';
-import { GITHUB_OWNER, GITHUB_REPO, GITHUB_WEB_URL, resolveAssetUrl } from './utils/format';
+import {
+  GITHUB_OWNER,
+  GITHUB_REPO,
+  GITHUB_WEB_URL,
+  resolveAssetUrl,
+  resolveGitHubMediaUrl,
+} from './utils/format';
 import { Header } from './components/Header';
 import { HeroStage } from './components/HeroStage';
 import { FilterBar, SortMode, SyncFilter } from './components/FilterBar';
@@ -63,10 +69,14 @@ export default function App() {
       if (catRes.ok) {
         const catData = await catRes.json();
         if (Array.isArray(catData.videos)) {
-          staticVideos = catData.videos.map((v: VaultVideo) => ({
-            ...v,
-            syncStatus: 'synced',
-          }));
+          staticVideos = catData.videos.map((v: VaultVideo) => {
+            const rel = v.relativePath || `public/vault/videos/${v.filename}`;
+            return {
+              ...v,
+              videoUrl: resolveGitHubMediaUrl(rel),
+              syncStatus: 'synced',
+            };
+          });
         }
       }
     } catch {

@@ -13,16 +13,16 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository (with Git LFS media)
+      - name: Checkout repository (lightweight — LFS videos stream from GitHub media CDN)
         uses: actions/checkout@v4
         with:
-          lfs: true
+          lfs: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -35,6 +35,9 @@ jobs:
 
       - name: Build BatCave static bundle
         run: npm run build
+
+      - name: Exclude LFS pointer stubs from Pages artifact
+        run: rm -rf dist/vault/videos
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

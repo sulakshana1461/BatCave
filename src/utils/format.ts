@@ -59,6 +59,19 @@ export const GITHUB_REPO = 'BatCave';
 export const GITHUB_WEB_URL = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}`;
 
 /**
+ * Builds the direct GitHub media CDN URL (works for both Git LFS files and standard Git blobs
+ * on public repositories, supporting HTTP Range streaming for large video playback).
+ */
+export function resolveGitHubMediaUrl(relativePath: string): string {
+  const clean = relativePath.replace(/^\/+/, '');
+  const encoded = clean
+    .split('/')
+    .map((seg) => encodeURIComponent(seg))
+    .join('/');
+  return `https://media.githubusercontent.com/media/${GITHUB_OWNER}/${GITHUB_REPO}/main/${encoded}`;
+}
+
+/**
  * Resolves a site-relative asset path (e.g. "art/hero-vault.jpg" or "/vault/videos/foo.mp4")
  * cleanly under both local root "/" and GitHub Pages subpaths "/BatCave/".
  */
